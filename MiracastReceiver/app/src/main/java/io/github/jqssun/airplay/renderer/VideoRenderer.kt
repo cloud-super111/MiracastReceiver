@@ -157,6 +157,7 @@ class VideoRenderer(ctx: Context) {
                 buf.put(data)
                 c.queueInputBuffer(idx, 0, data.size, ntpTimeNs / 1000, 0)
                 firstFrameQueued = true
+                lock.notifyAll()
                 return
             }
             drainOutput()

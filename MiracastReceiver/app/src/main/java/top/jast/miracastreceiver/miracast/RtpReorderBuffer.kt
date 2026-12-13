@@ -4,8 +4,8 @@ package top.jast.miracastreceiver.miracast
 internal class RtpReorderBuffer(
     private val onPayload: (ByteArray) -> Unit,
     private val onGap: (Int) -> Unit,
-    private val maxPackets: Int = 64,
-    private val maxDelayMs: Long = 40
+    private val maxPackets: Int = 32,
+    private val maxDelayMs: Long = 15
 ) {
     private data class Pending(val bytes: ByteArray, val arrivedMs: Long)
     private val pending = HashMap<Int, Pending>()

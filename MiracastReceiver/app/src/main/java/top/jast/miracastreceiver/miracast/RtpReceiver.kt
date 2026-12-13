@@ -94,8 +94,8 @@ class RtpReceiver(
         scope.launch {
             try {
                 val receivingSocket = DatagramSocket(port).apply {
-                    // 默认接收缓冲只有几十 KB，2.5Mbps 的流稍有调度延迟就会溢出丢包
-                    runCatching { receiveBufferSize = 1024 * 1024 }
+                    // 默认接收缓冲只有几十 KB，增大 socket 接收缓冲区至 4MB 以防止高码率/弱网丢包
+                    runCatching { receiveBufferSize = 4 * 1024 * 1024 }
                 }
                 socket = receivingSocket
                 if (!isRunning) { receivingSocket.close(); return@launch }

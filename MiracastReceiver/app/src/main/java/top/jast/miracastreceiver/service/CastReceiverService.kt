@@ -177,66 +177,17 @@ class CastReceiverService : Service() {
         val deviceName = DeviceInfoProvider(this).getDeviceName()
         Timber.i("AirPlay mirror advertised resolution: ${mirrorResolution.first}x${mirrorResolution.second}")
 
-        // 初始化 AirPlay 2 接收器（基于 PhairPlay 实现，支持 iOS 屏幕镜像）
-        airPlayReceiver = AirPlayReceiver(
-            context = this,
-            displayName = deviceName,
-            mirrorWidth = mirrorResolution.first,
-            mirrorHeight = mirrorResolution.second,
-            audioEnabled = true,
-            onPlaybackRequested = {
-                PlaybackSessions.onMain {
-                    if (PlaybackSessions.current(Source.AIRPLAY) == null) {
-                        airPlaySession = PlaybackSessions.begin(this, Source.AIRPLAY) {
-                            airPlaySession = null
-                            airPlayPlayerStarted = false
-                            airPlayReceiver.disconnectSender()
-                        }
-                    }
-                    airPlaySession?.id ?: -1L
-                }
-            },
-            videoSurfaceProvider = { top.jast.miracastreceiver.ui.PlayerActivity.airPlaySurface },
-            onStateChanged = { state ->
-                Timber.i("AirPlay state: $state")
-                if (state == top.jast.miracastreceiver.airplay.AirPlayState.CONNECTED && !airPlayPlayerStarted &&
-                    airPlaySession?.id?.let { PlaybackSessions.isCurrent(it) } == true) {
-                    airPlayPlayerStarted = true
-                    val intent = Intent(this, top.jast.miracastreceiver.ui.PlayerActivity::class.java).apply {
-                        putExtra(PlaybackSessions.EXTRA_SESSION, airPlaySession?.id ?: -1L)
-                        putExtra(top.jast.miracastreceiver.ui.PlayerActivity.EXTRA_MEDIA_TITLE, getString(R.string.title_iphone_mirror))
-                        putExtra(top.jast.miracastreceiver.ui.PlayerActivity.EXTRA_IS_AIRPLAY_MIRROR, true)
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                    }
-                    startActivity(intent)
-                }
-            },
-            onSessionEnded = { ended ->
-                PlaybackSessions.end(ended, disconnect = false)
-                if (airPlaySession?.id == ended) {
-                    airPlaySession = null
-                    airPlayPlayerStarted = false
-                }
-            },
-            onSenderNameChanged = { sender -> Timber.i("AirPlay sender: $sender") }
-        )
-
         // 初始化 Windows 无线显示器（Miracast/WFD）服务器
         initWfdServer()
 
-        // 初始化 DLNA/UPnP 服务
-        initDlnaServices()
+        // 仅保留 Miracast 协议，屏蔽 AirPlay / DLNA / Google Cast / Cast+ 启动以节省系统资源
         castPlayerBridge = CastPlayerBridge(this)
-        googleCastReceiver = GoogleCastReceiver(this, deviceName, deviceUuid, castPlayerBridge.session)
-        castPlusReceiver = top.jast.miracastreceiver.castplus.CastPlusReceiver(this)
         val playerStateFilter = IntentFilter().apply {
             addAction(CastPlayerBridge.ACTION_STATE)
             addAction("top.jast.miracastreceiver.DISCONNECT_SENDER")
             addAction(ACTION_UPDATE_POSITION)
             addAction(ACTION_PLAYBACK_STOPPED)
         }
-        // ContextCompat 而非直接调用：带 flags 的重载是 API 26 才有的，
-        // 老电视（Android 5/6/7）上直接调会 NoSuchMethodError 闪退。
         ContextCompat.registerReceiver(
             this, playerStateReceiver, playerStateFilter, ContextCompat.RECEIVER_NOT_EXPORTED
         )
@@ -542,15 +493,6 @@ class CastReceiverService : Service() {
 
     private fun startAllServices() {
         servicesStarted = true
-        // 启动 AirPlay 2 接收器
-        airPlayReceiver.start()
-        // Surface 重建时，恢复 AirPlay URL 视频与屏幕镜像的输出
-        top.jast.miracastreceiver.ui.PlayerActivity.mirrorSurfaceListener = { airPlayReceiver.onVideoSurfaceChanged() }
-
-        // 启动 DLNA/UPnP 服务
-        upnpHttpServer.start()
-        ssdpServer.start()
-        googleCastReceiver.start()
 
         // 启动 Windows 无线显示器（Miracast/WFD）
         // Inject after onGroupCreated: createGroup is asynchronous and can overwrite WFD IE.
@@ -562,9 +504,8 @@ class CastReceiverService : Service() {
         }, 30_000L)
         wfdServer.start()
         ReceiverStatus.service = ReceiverStatus.Service.RUNNING
-        updateCastPlus()
 
-        Timber.i("All cast services started (AirPlay + DLNA + Miracast/WFD + experimental Google Cast)")
+        Timber.i("Miracast-only service started")
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

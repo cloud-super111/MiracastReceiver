@@ -1,5 +1,7 @@
 package io.github.jqssun.airplay.renderer
 
+import android.os.Process
+
 /** Poll asynchronous decoder output even when the sender's screen stops changing. */
 internal class MirrorOutputDrain(
     private val lock: Object,
@@ -10,6 +12,7 @@ internal class MirrorOutputDrain(
     init { isDaemon = true }
 
     override fun run() {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY)
         while (true) {
             synchronized(lock) {
                 // Checked under the codec owner's lock: no dequeue can race
@@ -17,7 +20,7 @@ internal class MirrorOutputDrain(
                 if (!isCurrent()) return
                 try {
                     drain()
-                    lock.wait(5L)
+                    lock.wait(2L)
                 } catch (e: InterruptedException) {
                     interrupt()
                     return

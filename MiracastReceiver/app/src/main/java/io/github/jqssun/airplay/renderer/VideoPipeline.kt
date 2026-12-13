@@ -6,6 +6,7 @@ import android.opengl.EGLSurface
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
 import android.opengl.Matrix
+import android.os.Process
 import android.util.Log
 import android.view.Surface
 import java.nio.ByteBuffer
@@ -72,6 +73,7 @@ class VideoPipeline {
     }
 
     private fun _loop() {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY)
         try {
             egl = EglCore()
             _initGl()

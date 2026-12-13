@@ -329,6 +329,11 @@ class MiracastAudioPlayer {
                 )
                 .setBufferSizeInBytes(minBuf)
                 .setTransferMode(AudioTrack.MODE_STREAM)
+                .apply {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+                    }
+                }
                 .build()
         } else {
             // AudioTrack.Builder 是 API 23 起才有的，minSdk 是 21，低版本回退到老式构造函数
