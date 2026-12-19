@@ -19,17 +19,22 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
+      - name: Setup Android SDK & NDK
         uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '11.0'
 
-      - name: Accept Android SDK licenses & install CMake
-        run: yes | sdkmanager --licenses || true
+      - name: Accept Android SDK licenses & install NDK/CMake
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "ndk;25.2.9519653" "cmake;3.22.1" || true
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Grant execute permission for gradlew
-        run: chmod +x MiracastReceiver/gradlew
+        run: chmod +x gradlew
+        working-directory: MiracastReceiver
 
       - name: Build Debug APKs
         working-directory: MiracastReceiver
