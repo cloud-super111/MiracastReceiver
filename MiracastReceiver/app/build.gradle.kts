@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = providers.gradleProperty("jmgoPackageId").orNull
-            ?: "top.jast.miracastreceiver"
+            ?: "top.jast.miracastreceiver.pure"
         minSdk = 21
         targetSdk = 36
         versionCode = 28
